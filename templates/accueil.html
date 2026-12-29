@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block contenu %}
+<section class="hero">
+  <div>
+    <h1>11 questions pour situer votre santé</h1>
+    <p class="chapeau">Répondez à des questions simples. Un modèle entraîné sur les réponses de plus de 31 000 adultes
+      estime votre probabilité d'avoir quatre maladies.</p>
+    <a class="bouton grand" href="{{ url_for('questionnaire') }}">Commencer le test</a>
+    <p class="note">Environ 2 minutes. Aucune réponse n'est enregistrée.</p>
+  </div>
+  <ul class="maladies">
+    <li><span>❤️</span><div><b>Maladie cardiaque</b>Infarctus ou angine de poitrine</div></li>
+    <li><span>🩸</span><div><b>Diabète</b>Trop de sucre dans le sang</div></li>
+    <li><span>🫁</span><div><b>BPCO</b>Maladie des bronches</div></li>
+    <li><span>🧠</span><div><b>AVC</b>Accident vasculaire cérébral</div></li>
+  </ul>
+</section>
+
+<section>
+  <h2>Ou essayez avec un profil d'exemple</h2>
+  <div class="grille trois">
+    {% for cle, exemple in exemples.items() %}
+    <a class="carte exemple" href="{{ url_for('resultat', exemple=cle) }}">
+      <span class="grande-icone">{{ exemple.icone }}</span>
+      <b>{{ exemple.titre }}</b>
+      <span class="discret">{{ exemple.texte }}</span>
+      <span class="lien">Voir le résultat</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

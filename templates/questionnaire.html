@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block titre %}Questionnaire{% endblock %}
+{% block contenu %}
+<form id="questionnaire" class="questionnaire" method="post" action="{{ url_for('resultat') }}">
+  <div class="progression">
+    <span id="compteur"></span>
+    <div class="piste"><div id="barre"></div></div>
+  </div>
+
+  {# Chaque question est une étape. Le fichier questionnaire.js n'en montre qu'une à la fois. #}
+  {% for q in questions %}
+  {% set ns = namespace(valeurs_suivi=[]) %}
+  {% for sq in q.suivi or [] %}{% for v in sq.si %}{% set ns.valeurs_suivi = ns.valeurs_suivi + [v] %}{% endfor %}{% endfor %}
+  <fieldset class="etape" data-type="{{ q.type }}" data-suivi-valeurs="{{ ns.valeurs_suivi|join(',') }}">
+    <legend tabindex="-1">{{ q.titre }}</legend>
+    <p class="aide">{{ q.aide }}</p>
+
+    {% if q.type == "choix" %}
+    <div class="choix nb{{ q.choix|length }}">
+      {% for valeur, icone, texte, detail in q.choix %}
+      <label>
+        <input type="radio" name="{{ q.nom }}" value="{{ valeur }}" {% if reponses.get(q.nom) == valeur %}checked{% endif %}>
+        <span class="grande-icone">{{ icone }}</span>
+        <span class="texte"><b>{{ texte }}</b>{% if detail %}<small>{{ detail }}</small>{% endif %}</span>
+      </label>
+      {% endfor %}
+    </div>
+
+    {% for sq in q.suivi or [] %}
+    {# Précision facultative : affichée seulement si la réponse ci-dessus est dans sq.si. Non utilisée par le modèle. #}
+    <div class="suivi" data-suivi-de="{{ q.nom }}" data-suivi-si="{{ sq.si|join(',') }}" hidden>
+      <p class="suivi-titre">{{ sq.titre }}</p>
+      {% if sq.type == "curseur" %}
+      <div class="curseur">
+        <p class="valeur"><output>{{ reponses.get(sq.nom, sq.defaut) }}</output> {{ sq.unite }}</p>
+        <div class="reglage">
+          <button type="button" data-pas="-1" aria-label="Diminuer">−</button>
+          <input type="range" name="{{ sq.nom }}" min="{{ sq.min }}" max="{{ sq.max }}"
+                 value="{{ reponses.get(sq.nom, sq.defaut) }}" aria-label="{{ sq.titre }}">
+          <button type="button" data-pas="1" aria-label="Augmenter">+</button>
+        </div>
+        <div class="bornes"><span>{{ sq.min }}</span><span>{{ sq.max }}</span></div>
+      </div>
+      {% else %}
+      <div class="choix nb{{ sq.choix|length }}">
+        {% for valeur, icone, texte, detail in sq.choix %}
+        <label>
+          <input type="radio" name="{{ sq.nom }}" value="{{ valeur }}" {% if reponses.get(sq.nom) == valeur %}checked{% endif %}>
+          <span class="grande-icone">{{ icone }}</span>
+          <span class="texte"><b>{{ texte }}</b>{% if detail %}<small>{{ detail }}</small>{% endif %}</span>
+        </label>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+    {% elif q.type == "curseur" %}
+    <div class="curseur">
+      <p class="valeur"><output>{{ reponses.get(q.nom, q.defaut) }}</output> {{ q.unite }}</p>
+      <div class="reglage">
+        <button type="button" data-pas="-1" aria-label="Diminuer">−</button>
+        <input type="range" name="{{ q.nom }}" min="{{ q.min }}" max="{{ q.max }}"
+               value="{{ reponses.get(q.nom, q.defaut) }}" aria-label="{{ q.titre }}">
+        <button type="button" data-pas="1" aria-label="Augmenter">+</button>
+      </div>
+      <div class="bornes"><span>{{ q.min }}</span><span>{{ q.max }}</span></div>
+    </div>
+
+    {% else %}
+    <div class="mesures">
+      <label>Taille <span><input type="number" name="taille" min="120" max="220" required placeholder="170"
+             value="{{ reponses.get('taille', '') }}"> cm</span></label>
+      <label>Poids <span><input type="number" name="poids" min="30" max="250" required placeholder="65"
+             value="{{ reponses.get('poids', '') }}"> kg</span></label>
+    </div>
+    <p id="imc" class="imc" aria-live="polite">Votre IMC s'affichera ici.</p>
+    {% endif %}
+  </fieldset>
+  {% endfor %}
+
+  <p id="erreur" class="erreur" role="alert"></p>
+  <div class="navigation">
+    <button type="button" id="precedent" class="bouton secondaire">Retour</button>
+    <button type="button" id="suivant" class="bouton">Continuer</button>
+    <button type="submit" id="envoyer" class="bouton">Voir mes résultats</button>
+  </div>
+</form>
+{% endblock %}
+{% block script %}<script src="{{ url_for('static', filename='questionnaire.js') }}"></script>{% endblock %}

@@ -1,0 +1,5 @@
+Maladie,AUC min,AUC max,Sensibilité min,Sensibilité max,Fiabilité si pas d'alerte
+Maladie cardiaque,0.821,0.847,0.792,0.848,0.975
+Diabète,0.797,0.821,0.795,0.837,0.958
+BPCO,0.829,0.859,0.797,0.851,0.979
+AVC,0.784,0.826,0.756,0.84,0.986

@@ -1,0 +1,13 @@
+Maladie,Modèle,AUC validation,Écart-type,Hyperparamètres
+Maladie cardiaque,Régression logistique,0.8206,0.003,C=0.01
+Diabète,Régression logistique,0.8005,0.0079,C=0.01
+BPCO,Régression logistique,0.8357,0.0044,C=0.01
+AVC,Régression logistique,0.7926,0.0083,C=0.01
+Maladie cardiaque,k-NN,0.798,0.003,n_neighbors=300
+Diabète,k-NN,0.785,0.0076,n_neighbors=300
+BPCO,k-NN,0.8256,0.0025,n_neighbors=300
+AVC,k-NN,0.7777,0.0045,n_neighbors=300
+Maladie cardiaque,Forêt aléatoire,0.8175,0.0021,"max_depth=None, min_samples_leaf=50"
+Diabète,Forêt aléatoire,0.8044,0.0078,"max_depth=None, min_samples_leaf=50"
+BPCO,Forêt aléatoire,0.8379,0.0048,"max_depth=None, min_samples_leaf=50"
+AVC,Forêt aléatoire,0.7953,0.0043,"max_depth=10, min_samples_leaf=10"

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}Repère Santé{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="entete">
+    <a class="logo" href="{{ url_for('accueil') }}"><span class="logo-croix">+</span> Repère Santé</a>
+    <nav>
+      <a href="{{ url_for('questionnaire') }}" {% if request.endpoint in ('questionnaire', 'resultat') %}class="actif"{% endif %}>Faire le test</a>
+      <a href="{{ url_for('modeles') }}" {% if request.endpoint == 'modeles' %}class="actif"{% endif %}>Modèles</a>
+      <a href="{{ url_for('donnees') }}" {% if request.endpoint == 'donnees' %}class="actif"{% endif %}>Données et limites</a>
+    </nav>
+  </header>
+
+  <main>{% block contenu %}{% endblock %}</main>
+
+  <footer>Projet pédagogique. Les résultats ne sont pas un diagnostic et ne remplacent pas l'avis d'un médecin.</footer>
+  {% block script %}{% endblock %}
+</body>
+</html>

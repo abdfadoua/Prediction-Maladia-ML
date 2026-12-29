@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titre %}Résultats{% endblock %}
+{% block contenu %}
+{% set alertes = resultats|selectattr("alerte")|list %}
+<section class="bilan {{ 'attention' if alertes else 'calme' }}">
+  {% if exemple %}<p class="etiquette">Profil d'exemple : {{ exemple.titre }}, {{ exemple.texte|lower }}</p>{% endif %}
+  <h1>{% if not alertes %}Aucun point d'alerte
+      {% elif alertes|length == 1 %}1 maladie à vérifier avec un médecin
+      {% else %}{{ alertes|length }} maladies à vérifier avec un médecin{% endif %}</h1>
+  <p>{% if alertes %}Une alerte signifie que la probabilité dépasse notre seuil de prudence. La plupart des personnes
+      en alerte n'ont pas la maladie : seul un médecin peut le vérifier.
+     {% else %}Les quatre probabilités sont sous nos seuils d'alerte. Cela n'exclut pas une maladie :
+      en cas de symptôme, consultez un médecin.{% endif %}</p>
+</section>
+
+<section class="carte resume">
+  <h2>En résumé, d'après vos réponses</h2>
+  <ul>{% for phrase in resume %}<li>{{ phrase }}</li>{% endfor %}</ul>
+  <p class="note">Ces précisions enrichissent le résumé, mais ne changent pas les probabilités ci-dessous :
+    nos données d'entraînement ne distinguent pas, par exemple, 5 et 20 cigarettes par jour.</p>
+</section>
+
+<div class="grille deux resultats">
+  {% for r in resultats %}
+  <article class="carte resultat {{ 'alerte' if r.alerte }}">
+    <div class="titre-carte">
+      <h2>{{ r.icone }} {{ r.nom }}</h2>
+      <span class="badge">{{ "À vérifier" if r.alerte else "Sous le seuil" }}</span>
+    </div>
+    <p class="discret">{{ r.description }}</p>
+    <p class="pourcentage">{{ r.proba|fr }}<small> %</small></p>
+
+    {# Jauge : longueur = probabilité ; le trait noir montre le seuil d'alerte #}
+    <div class="jauge" role="img" aria-label="Probabilité {{ r.proba|fr }} %, seuil d'alerte {{ r.seuil|fr }} %, moyenne {{ r.moyenne|fr }} %">
+      <div class="remplissage" style="width: {{ r.proba }}%"></div>
+      <div class="repere" style="left: {{ r.seuil }}%"></div>
+    </div>
+    <p class="legende"><span><i class="trait"></i> Seuil d'alerte : {{ r.seuil|fr }} %</span>
+      <span>Moyenne de tous les adultes : {{ r.moyenne|fr }} %</span></p>
+
+    <details>
+      <summary>Pourquoi ce résultat ?</summary>
+      <ul class="raisons">
+        {% for raison in r.raisons %}
+        <li class="{{ 'plus' if raison.augmente else 'moins' }}">
+          <span>{{ raison.nom }}</span>
+          <span class="effet">{{ "▲ augmente" if raison.augmente else "▼ diminue" }}</span>
+          <div class="piste"><div style="width: {{ raison.largeur }}%"></div></div>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="note">Les réponses qui comptent le plus, comparées à une personne moyenne. C'est un lien statistique, pas une cause.</p>
+    </details>
+  </article>
+  {% endfor %}
+</div>
+
+<form class="navigation" method="post" action="{{ url_for('questionnaire') }}">
+  {% for nom, valeur in reponses.items() %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">{% endfor %}
+  <button class="bouton secondaire">Modifier les réponses</button>
+  <a class="bouton" href="{{ url_for('questionnaire') }}">Nouveau test</a>
+</form>
+<p class="note centre">IMC calculé : {{ imc|fr }}. Le modèle repère moins bien les personnes malades de moins de 50 ans.</p>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titre %}Données et limites{% endblock %}
+{% block contenu %}
+<h1>Données et limites</h1>
+<p class="chapeau">Le modèle vient d'un échantillon de 40 000 adultes de l'enquête de santé américaine BRFSS 2022, publiée sur
+  <a href="https://www.kaggle.com/datasets/kamilpytlak/personal-key-indicators-of-heart-disease">Kaggle</a> (domaine public).</p>
+<div class="grille deux">
+  <article class="carte"><h2>Maladies déclarées</h2><p>Les personnes ont répondu par téléphone, sans vérification médicale.</p></article>
+  <article class="carte"><h2>Aujourd'hui, pas demain</h2><p>Le modèle estime la probabilité d'avoir déjà la maladie, pas celle de la développer plus tard.</p></article>
+  <article class="carte"><h2>Des erreurs dans les deux sens</h2><p>Un peu moins d'un malade sur cinq n'est pas détecté, et la plupart des alertes sont fausses.</p></article>
+  <article class="carte"><h2>Moins fiable avant 50 ans</h2><p>Dans cette tranche d'âge, seul un malade cardiaque sur quatre est détecté.</p></article>
+  <article class="carte"><h2>Population américaine</h2><p>Les résultats ne se transposent pas directement à un autre pays.</p></article>
+  <article class="carte"><h2>Un lien n'est pas une cause</h2><p>Boire de l'alcool ne protège pas du diabète, même si les deux sont liés dans les données.</p></article>
+</div>
+<h2>Influence de chaque réponse sur le modèle</h2>
+<img class="figure moyenne" src="{{ url_for('figure', nom='9_influence_attributs.png') }}" alt="Coefficients de la régression logistique par maladie">
+{% endblock %}

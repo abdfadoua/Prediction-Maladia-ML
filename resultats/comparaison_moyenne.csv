@@ -1,0 +1,4 @@
+Modèle,AUC,Sensibilité,Spécificité,Exactitude,F1-score,Précision
+Forêt aléatoire,0.8238,0.8124,0.6792,0.6912,0.3087,0.1946
+Régression logistique,0.8227,0.8147,0.6786,0.6908,0.3081,0.1938
+k-NN,0.8044,0.8179,0.6408,0.6565,0.2897,0.1798

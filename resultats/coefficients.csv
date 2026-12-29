@@ -1,0 +1,17 @@
+,Maladie cardiaque,Diabète,BPCO,AVC
+Âge,0.92,0.639,0.533,0.661
+Sexe masculin,0.307,0.164,-0.042,0.102
+IMC,0.058,0.39,0.024,-0.058
+Fumeur actuel,0.103,-0.02,0.491,0.093
+Ancien fumeur,0.141,0.012,0.388,0.035
+Vapote actuellement,-0.005,-0.054,0.02,-0.05
+Ancien vapoteur,0.017,-0.031,0.038,0.023
+Alcool (30 derniers jours),-0.068,-0.239,-0.041,-0.124
+Activité physique,0.007,-0.06,-0.079,-0.025
+Heures de sommeil,-0.031,-0.03,-0.032,-0.013
+Santé générale dégradée,0.519,0.566,0.528,0.384
+Jours de mauvaise santé physique,0.069,-0.014,0.117,0.061
+Jours de mauvaise santé mentale,-0.037,-0.066,-0.02,0.054
+Dépression,0.093,0.061,0.228,0.053
+Difficulté à marcher,0.081,0.05,0.104,0.193
+Arthrose/arthrite,0.169,0.076,0.197,0.075

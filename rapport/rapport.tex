@@ -1,0 +1,294 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx,booktabs,array,tabularx,caption,float,enumitem,microtype}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../figures/}}
+\captionsetup{font=small,labelfont=bf}
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parskip}{0.35em}
+\frenchsetup{StandardLists=true}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{2.5cm}
+{\large Mini-projet d'intelligence artificielle\par}
+\vspace{2.5cm}
+{\huge\bfseries Prédiction de maladies\\[0.3em] à partir de données patients\par}
+\vspace{0.8cm}
+{\large Application d'aide au diagnostic par apprentissage automatique\par}
+\vspace{1cm}
+{\large Rapport technique\par}
+\vfill
+\begin{tabular}{rl}
+Réalisé par : & \makebox[6cm]{\dotfill}\\[0.8em]
+Encadré par : & \makebox[6cm]{\dotfill}\\[0.8em]
+Établissement : & \makebox[6cm]{\dotfill}\\[0.8em]
+Année universitaire : & 2026--2027\\
+\end{tabular}
+\vspace{2cm}
+\end{titlepage}
+
+\section{Introduction}
+
+Les maladies cardiaques, le diabète, la bronchopneumopathie chronique obstructive (BPCO) et l'accident vasculaire cérébral (AVC) ont des facteurs de risque communs : l'âge, le tabac, le surpoids, le manque d'activité. Ces informations s'obtiennent par de simples questions, sans prise de sang ni examen. Peut-on s'en servir pour repérer les personnes à orienter en priorité vers un médecin ?
+
+\textbf{Objectif.} Ce projet développe une application Python qui estime, pour un patient donné, la probabilité de chacune de ces quatre maladies. Trois modèles de classification sont entraînés et comparés, puis le plus adapté est intégré à une interface de test.
+
+\textbf{Contexte d'usage.} L'application est pensée comme un outil de \emph{repérage}. Elle ne pose pas de diagnostic. Dans ce contexte, l'erreur la plus grave est le \emph{faux négatif}, c'est-à-dire un malade que l'outil ne signale pas. Une fausse alerte coûte une consultation, un malade manqué peut perdre un temps précieux. Ce principe guide tous les choix du projet.
+
+\textbf{Formulation.} Un même patient peut avoir plusieurs maladies à la fois. Le problème est donc traité comme quatre classifications binaires indépendantes, une par maladie, et non comme une seule classification à quatre classes.
+
+\section{Base de données}
+
+\subsection{Choix et justification}
+
+Le jeu retenu est \emph{Indicators of Heart Disease (2022 UPDATE)}, publié sur Kaggle dans le domaine public (CC0) \cite{kaggle}. Il est extrait de l'enquête BRFSS 2022, menée par téléphone auprès de plus de 400\,000 adultes par les \emph{Centers for Disease Control and Prevention} américains \cite{brfss}. Quatre raisons expliquent ce choix :
+
+\begin{itemize}
+\item il contient \textbf{plusieurs maladies pour les mêmes patients}, alors que les jeux classiques (Pima, Cleveland) n'en couvrent qu'une ;
+\item les données sont \textbf{réelles}, et non simulées comme dans beaucoup de jeux « symptômes et maladies » ;
+\item les attributs sont des questions simples, auxquelles un utilisateur de l'application peut répondre ;
+\item la version choisie est la version brute, avec ses valeurs manquantes, ce qui permet un vrai travail de nettoyage.
+\end{itemize}
+
+Le fichier complet compte 445\,132 patients. Un \textbf{échantillon aléatoire de 40\,000 patients} a été utilisé pour que le projet s'exécute sur un ordinateur portable. Les proportions de malades y sont proches de celles du fichier complet (par exemple 13,7\,\% de diabétiques dans les deux cas).
+
+\subsection{Caractéristiques}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Instances & 40\,000 patients (échantillon), 1 doublon \\
+Attributs & 40 colonnes, dont 5 servent à construire les variables cibles \\
+Variables numériques (6) & IMC, taille, poids, heures de sommeil, jours de mauvaise santé physique et mentale \\
+Variables catégorielles (34) & Binaires (activité physique, difficulté à marcher...), ordinales (tranche d'âge, santé générale) et nominales (tabac, État...) \\
+Valeurs manquantes & De 0 à 18,6\,\% selon la colonne ; 11,1\,\% pour l'IMC \\
+Variables cibles (4) & Maladie cardiaque (infarctus ou angine de poitrine), diabète, BPCO, AVC \\
+\bottomrule
+\end{tabularx}
+\caption{Caractéristiques du jeu de données.}
+\end{table}
+
+Le prédiabète et le diabète limité à la grossesse sont comptés comme « non diabétique ». Les classes sont très déséquilibrées (figure~\ref{fig:classes}) : un modèle qui répondrait toujours « non malade » aurait 95,6\,\% d'exactitude pour l'AVC sans détecter un seul malade. L'exactitude seule est donc trompeuse ici.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\textwidth]{1_distribution_classes.png}
+\caption{Part de malades pour chaque maladie.}\label{fig:classes}
+\end{figure}
+
+\section{Sélection des attributs}
+
+Le lien entre chaque attribut et chaque maladie est mesuré par le V de Cramér, qui va de 0 (aucun lien) à 1 (lien parfait) et convient aux variables catégorielles. Les variables numériques sont d'abord découpées en tranches. Les liens les plus forts concernent la santé générale (0,18 à 0,29), la difficulté à marcher (0,17 à 0,25) et l'âge (0,15 à 0,26). Le tabac est surtout lié à la BPCO (0,24) et l'IMC au diabète (0,20).
+
+\textbf{Onze attributs sont retenus} : âge, sexe, IMC, tabac, alcool, activité physique, sommeil, santé générale, jours de mauvaise santé physique, jours de mauvaise santé mentale et difficulté à marcher. Le sexe et la santé mentale ont un lien individuel faible, mais ils sont gardés pour leur intérêt médical.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.4cm}X}
+\toprule
+Attributs exclus & Raison \\
+\midrule
+Taille, poids & Redondants : l'IMC les résume \\
+Scanner du thorax (\texttt{ChestScan}) & Fuite d'information : l'examen est souvent prescrit \emph{parce que} la maladie est suspectée \\
+Autres maladies (rein, arthrose, asthme, dépression, cancer de la peau) & Ce sont des diagnostics, que l'utilisateur ne connaît pas forcément \\
+Vaccins, tests VIH et Covid, dernier bilan & Décrivent le recours aux soins, pas l'état de santé ; ce sont aussi les colonnes les plus incomplètes (jusqu'à 18,6\,\%) \\
+Difficultés à s'habiller, à faire ses courses, à se concentrer, surdité, vue & Proches de la difficulté à marcher, déjà retenue, ou peu liées aux maladies \\
+Dents retirées & Lien réel (0,15 à 0,27) mais indirect : reflète surtout l'âge et le tabac \\
+État, origine ethnique & Propres aux États-Unis, et risque de discrimination pour l'origine \\
+Cigarette électronique & Lien très faible (0,06 au plus) \\
+\bottomrule
+\end{tabularx}
+\caption{Attributs exclus et justification.}
+\end{table}
+
+\textbf{Ce que coûte cette simplification.} Une régression logistique a été entraînée avec tous les attributs, puis avec les 11 retenus. L'AUC baisse de 0,837 à 0,822 pour la maladie cardiaque, de 0,823 à 0,804 pour le diabète et de 0,805 à 0,792 pour l'AVC. La perte est plus nette pour la BPCO (0,873 à 0,835), car l'asthme et le scanner du thorax y sont très liés. Cette perte est acceptée en échange d'un formulaire court et d'un modèle sans fuite d'information.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{3_correlation.png}
+\caption{Matrice de corrélation des attributs retenus et des maladies.}\label{fig:corr}
+\end{figure}
+
+La matrice de corrélation (figure~\ref{fig:corr}) montre qu'aucun couple d'attributs retenus n'est redondant : la plus forte corrélation est de 0,48, entre la santé générale et les jours de mauvaise santé physique.
+
+\textbf{Analyse en composantes principales.} Les deux premiers axes ne résument que 32\,\% de la variance. Le premier oppose les patients en bonne et en mauvaise santé, et les malades y sont décalés vers la droite (figure~\ref{fig:pca}). Les deux groupes se recouvrent toutefois largement : aucun modèle ne pourra les séparer parfaitement avec ces attributs. La PCA sert donc ici à comprendre les données, pas à les réduire.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{4_pca.png}
+\caption{Densité des patients sur les deux premiers axes de la PCA.}\label{fig:pca}
+\end{figure}
+
+\section{Nettoyage et préparation}
+
+\begin{enumerate}
+\item \textbf{Suppressions.} Le doublon est retiré, ainsi que les 754 patients sans réponse sur l'une des quatre maladies : on n'invente jamais un diagnostic. Il reste 39\,245 patients.
+\item \textbf{Incohérences.} 193 IMC manquants sont recalculés à partir de la taille et du poids. Aucun IMC existant ne contredit ces deux mesures.
+\item \textbf{Valeurs aberrantes.} 73 IMC supérieurs à 60 sont ramenés à 60 : ils sont possibles, mais pèseraient trop dans les calculs. 271 durées de sommeil inférieures à 3~h ou supérieures à 16~h par jour sont jugées non plausibles et traitées comme manquantes.
+\item \textbf{Encodage.} Les réponses oui/non deviennent 1/0. La tranche d'âge est remplacée par son milieu et la santé générale par une échelle de 1 (excellente) à 5 (mauvaise), car leur ordre a un sens. Le tabac donne deux colonnes, « fumeur actuel » et « ancien fumeur ».
+\item \textbf{Séparation.} 80\,\% des patients servent à l'entraînement (31\,396) et 20\,\% au test (7\,849), avec les mêmes proportions de malades dans les deux groupes.
+\item \textbf{Imputation.} Les valeurs manquantes restantes sont remplacées par la médiane, peu sensible aux valeurs extrêmes. Elle est calculée sur l'entraînement seul, pour que le test n'influence pas la préparation.
+\item \textbf{Standardisation.} Chaque variable est ramenée à une moyenne de 0 et un écart-type de 1. C'est indispensable au k-NN, qui compare des distances, et utile à la régression logistique.
+\end{enumerate}
+
+\section{Modèles}
+
+\subsection{Trois familles d'algorithmes}
+
+\begin{itemize}
+\item \textbf{Régression logistique (modèle linéaire).} Elle additionne l'effet de chaque attribut pour obtenir une probabilité. C'est une référence en médecine, car chaque coefficient s'interprète directement.
+\item \textbf{k plus proches voisins, ou k-NN (modèle par similarité).} La probabilité est la part de malades parmi les $k$ patients les plus ressemblants. L'idée est intuitive et ne suppose aucune forme de relation.
+\item \textbf{Forêt aléatoire (ensemble d'arbres).} Elle fait la moyenne de 200 arbres de décision. Elle peut capter des effets non linéaires et des interactions entre attributs.
+\end{itemize}
+
+Un SVM n'a pas été retenu : son entraînement est lent sur plus de 30\,000 patients et il ne fournit pas directement de probabilités.
+
+\subsection{Réglage des hyperparamètres}
+
+Chaque modèle est réglé par recherche sur grille avec une validation croisée à 5 plis, selon l'AUC, séparément pour chaque maladie.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+Modèle & Hyperparamètres testés & Valeur retenue \\
+\midrule
+Régression logistique & \texttt{C} : 0,001 / 0,01 / 0,1 / 1 / 10. Plus il est petit, plus le modèle est prudent & 0,01 \\
+k-NN & \texttt{n\_neighbors} : 25 / 75 / 150 / 300. Plus il est grand, plus la probabilité est stable & 300 \\
+Forêt aléatoire & \texttt{max\_depth} : 6 / 10 / illimitée & 10 (cœur, AVC), illimitée (diabète, BPCO) \\
+ & \texttt{min\_samples\_leaf} : 10 / 50. Évite d'apprendre des cas isolés & 50 \\
+\bottomrule
+\end{tabularx}
+\caption{Hyperparamètres testés et retenus.}
+\end{table}
+
+Pour le k-NN et la forêt, la valeur retenue est la plus grande de la grille. Un essai complémentaire avec 600 voisins et des feuilles de 100 patients n'a pas donné de gain notable (moins de 0,003 d'AUC) : le palier est atteint.
+
+\subsection{Seuil de décision et faux négatifs}
+
+Un modèle calcule une probabilité, et il faut un seuil pour décider d'une alerte. Le seuil usuel de 0,5 ne convient pas ici, car presque aucun patient n'atteint 50\,\% de risque : avec la régression logistique, il ne détecte que 5,5\,\% des malades cardiaques et aucun AVC.
+
+Une solution courante est de rééquilibrer les classes (pondération, SMOTE). Elle a été écartée, car elle fausse les probabilités en les surestimant \cite{goorbergh}, alors que l'application affiche justement des probabilités. Le choix a donc été d'\textbf{abaisser le seuil} : pour chaque maladie, on prend le seuil le plus élevé qui détecte encore au moins 80\,\% des malades. Il est fixé sur les données d'entraînement, par validation croisée, et jamais sur le test.
+
+\section{Évaluation et comparaison}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{llcccccc}
+\toprule
+Maladie & Modèle & Exactitude & Précision & Sensibilité & Spécificité & F1 & AUC \\
+\midrule
+Maladie cardiaque & Régression logistique & 0,701 & 0,209 & 0,823 & 0,689 & 0,334 & 0,834 \\
+ & k-NN & 0,668 & 0,193 & 0,833 & 0,651 & 0,313 & 0,818 \\
+ & Forêt aléatoire & 0,693 & 0,205 & 0,826 & 0,679 & 0,328 & 0,832 \\
+\midrule
+Diabète & Régression logistique & 0,678 & 0,272 & 0,820 & 0,656 & 0,408 & 0,808 \\
+ & k-NN & 0,649 & 0,255 & 0,827 & 0,621 & 0,390 & 0,797 \\
+ & Forêt aléatoire & 0,683 & 0,276 & 0,824 & 0,660 & 0,413 & 0,811 \\
+\midrule
+BPCO & Régression logistique & 0,715 & 0,198 & 0,829 & 0,705 & 0,319 & 0,837 \\
+ & k-NN & 0,686 & 0,184 & 0,839 & 0,673 & 0,301 & 0,831 \\
+ & Forêt aléatoire & 0,723 & 0,202 & 0,826 & 0,714 & 0,325 & 0,842 \\
+\midrule
+AVC & Régression logistique & 0,659 & 0,095 & 0,817 & 0,652 & 0,171 & 0,804 \\
+ & k-NN & 0,616 & 0,083 & 0,784 & 0,609 & 0,150 & 0,776 \\
+ & Forêt aléatoire & 0,645 & 0,091 & 0,808 & 0,638 & 0,164 & 0,802 \\
+\bottomrule
+\end{tabular}
+\caption{Résultats sur le jeu de test (7\,849 patients), avec le seuil adapté.}\label{tab:res}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{5_comparaison_par_maladie.png}
+\caption{Comparaison des trois modèles sur le jeu de test, par maladie (sensibilité, spécificité, exactitude, F1-score et AUC, au seuil adapté).}
+\end{figure}
+
+\textbf{Lecture.} À sensibilité comparable (environ 82\,\%), la régression logistique et la forêt aléatoire sont presque confondues. Le k-NN est en retrait sur les quatre maladies : sa spécificité moyenne est de 0,64 contre 0,67 à 0,68, donc il produit plus de fausses alertes. Pour la régression logistique, la marge d'erreur à 95\,\% est d'environ $\pm$0,01 à 0,02 sur l'AUC et de $\pm$2 à 4 points sur la sensibilité.
+
+\textbf{Modèle final.} La règle, fondée sur la validation croisée et non sur le test, est de prendre le modèle le plus simple parmi ceux qui sont à moins de 0,01 d'AUC du meilleur. La forêt aléatoire obtient 0,811 en moyenne, la régression logistique 0,810 et le k-NN 0,798. La \textbf{régression logistique} est donc retenue : à performance égale, elle est plus rapide, tient en quelques kilo-octets et permet d'expliquer chaque résultat à l'utilisateur.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{7_matrices_confusion.png}
+\caption{Matrices de confusion de la régression logistique.}\label{fig:conf}
+\end{figure}
+
+\textbf{Faux négatifs.} Le modèle manque 126 malades cardiaques sur 713, 192 diabétiques sur 1\,065, 108 cas de BPCO sur 633 et 62 AVC sur 338 (figure~\ref{fig:conf}), soit un peu moins d'un malade sur cinq. En contrepartie, les fausses alertes sont nombreuses : pour l'AVC, moins d'une alerte sur dix est justifiée. L'absence d'alerte est plus informative, car 96 à 99\,\% des patients non signalés n'ont pas la maladie. Ce chiffre doit toutefois être lu en tenant compte de la rareté des maladies.
+
+\textbf{Fiabilité des probabilités.} La figure~\ref{fig:calib} compare la probabilité annoncée à la part réelle de malades. Les points suivent bien la diagonale : quand le modèle annonce environ 20\,\%, près de 20\,\% des patients sont réellement malades.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{8_calibration.png}
+\caption{Calibration de la régression logistique (diagonale = probabilités parfaites).}\label{fig:calib}
+\end{figure}
+
+\textbf{Attributs influents.} L'âge et la santé générale pèsent le plus sur les quatre maladies. Le tabac ressort pour la BPCO et l'IMC pour le diabète, ce qui est cohérent avec les connaissances médicales. L'alcool apparaît lié à un risque \emph{plus faible} de diabète : c'est un lien statistique, pas une protection. Une explication probable est que les personnes déjà malades réduisent leur consommation.
+
+\textbf{Un point faible important.} Les résultats varient selon l'âge (tableau~\ref{tab:age}). Comme l'âge pèse beaucoup, le modèle repère mal les malades jeunes : avant 50 ans, seul un malade cardiaque sur quatre est détecté. Les effectifs sont faibles (47 malades cardiaques), mais la tendance est la même pour toutes les maladies.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+Sensibilité & Maladie cardiaque & Diabète & BPCO & AVC \\
+\midrule
+Moins de 50 ans & 0,26 & 0,55 & 0,51 & 0,43 \\
+50 à 64 ans & 0,65 & 0,78 & 0,82 & 0,67 \\
+65 ans et plus & 0,93 & 0,90 & 0,90 & 0,94 \\
+\midrule
+Femmes & 0,77 & 0,81 & 0,82 & 0,80 \\
+Hommes & 0,87 & 0,83 & 0,84 & 0,83 \\
+\bottomrule
+\end{tabular}
+\caption{Part de malades détectés selon l'âge et le sexe (régression logistique).}\label{tab:age}
+\end{table}
+
+\section{Application}
+
+L'interface est un site web développé avec \textbf{Flask} (Python) et des pages HTML. L'utilisateur répond à onze questions, affichées une par une avec une explication en langage courant (figure~\ref{fig:app}). Trois profils d'exemple permettent aussi une démonstration rapide.
+
+Quand le formulaire est envoyé, Flask vérifie les réponses, les encode comme à l'étape de préparation et interroge les quatre modèles. La page de résultats affiche pour chaque maladie la probabilité, le seuil d'alerte, la moyenne et les réponses les plus influentes. Deux autres pages comparent les trois modèles et rappellent les limites. L'application se lance avec \texttt{pip install -r requirements.txt} puis \texttt{python app.py}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=6.6cm]{10_application_question.png}\hfill
+\includegraphics[height=6.6cm]{11_application_resultat.png}
+\caption{Application : une question (à gauche) et les résultats d'un homme de 55 ans en surpoids (à droite).}\label{fig:app}
+\end{figure}
+
+\section{Limites éthiques et validation clinique}
+
+\begin{itemize}
+\item \textbf{Ce n'est pas un dispositif médical.} Aucun résultat ne doit conduire à poser ou à écarter un diagnostic. La décision appartient au médecin.
+\item \textbf{Données déclaratives.} Les maladies sont rapportées par téléphone, sans vérification. Une personne malade qui l'ignore est comptée comme non malade.
+\item \textbf{Photographie, pas prévision.} Le modèle estime la probabilité d'avoir \emph{déjà} la maladie. Il ne prédit pas son apparition future, et certains attributs (santé générale, marche) peuvent être des conséquences de la maladie.
+\item \textbf{Population.} Les données sont américaines. Le modèle devrait être réévalué avant tout usage dans un autre pays.
+\item \textbf{Équité.} Les malades jeunes, et les femmes pour la maladie cardiaque, sont moins bien détectés.
+\item \textbf{Vie privée.} L'application n'enregistre aucune donnée saisie. Un usage réel imposerait le respect du RGPD ou de la loi locale équivalente.
+\end{itemize}
+
+Avant tout usage réel, il faudrait une \textbf{validation clinique} : test sur des patients dont le diagnostic est confirmé, dans la population visée, sous contrôle médical et avec l'accord d'un comité d'éthique.
+
+\section{Conclusion et perspectives}
+
+Ce projet a couvert toute la chaîne, du choix des données à l'application. Avec onze informations simples, la régression logistique atteint une AUC de 0,80 à 0,84 et détecte environ 82\,\% des malades, au prix de nombreuses fausses alertes. Deux enseignements ressortent. Un modèle simple peut égaler un modèle plus complexe. Et dans un contexte médical, le choix du seuil compte autant que le choix de l'algorithme.
+
+\textbf{Perspectives.} Ajouter des mesures cliniques (tension, glycémie, cholestérol) serait la piste la plus prometteuse. On pourrait aussi utiliser les 445\,132 patients, définir un seuil par tranche d'âge pour mieux détecter les malades jeunes, tester le \emph{gradient boosting}, et surtout valider le modèle sur des données hospitalières.
+
+\begin{thebibliography}{9}\small
+\bibitem{kaggle} K. Pytlak, \emph{Indicators of Heart Disease (2022 UPDATE)}, Kaggle, 2023. \url{https://www.kaggle.com/datasets/kamilpytlak/personal-key-indicators-of-heart-disease}
+\bibitem{brfss} CDC, \emph{2022 BRFSS Survey Data and Documentation}. \url{https://www.cdc.gov/brfss/annual_data/annual_2022.html}
+\bibitem{goorbergh} R. van den Goorbergh et al., \emph{The harm of class imbalance corrections for risk prediction models: illustration and simulation using logistic regression}, JAMIA, 29(9), 2022. \url{https://doi.org/10.1093/jamia/ocac093}
+\bibitem{sklearn} F. Pedregosa et al., \emph{Scikit-learn: Machine Learning in Python}, JMLR, 12, 2011.
+\end{thebibliography}
+\end{document}

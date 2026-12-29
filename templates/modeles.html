@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titre %}Comparaison des modèles{% endblock %}
+{% block contenu %}
+<h1>Trois modèles comparés</h1>
+<p class="chapeau">Modèle retenu : <b>{{ final|lower }}</b>. Il fait jeu égal avec la forêt aléatoire, en étant plus simple et explicable.</p>
+
+<div class="filtres">
+  <div class="onglets">
+    {% for m in maladies %}<a href="{{ url_for('modeles', maladie=m, seuil=seuil) }}" {% if m == maladie %}class="actif"{% endif %}>{{ m }}</a>{% endfor %}
+  </div>
+  <div class="onglets">
+    <a href="{{ url_for('modeles', maladie=maladie, seuil='adapté') }}" {% if seuil == 'adapté' %}class="actif"{% endif %}>Seuil adapté</a>
+    <a href="{{ url_for('modeles', maladie=maladie, seuil='0,5') }}" {% if seuil == '0,5' %}class="actif"{% endif %}>Seuil 0,5</a>
+  </div>
+</div>
+{% if seuil == '0,5' %}<p class="encadre">Avec le seuil habituel de 0,5, l'exactitude est élevée, mais presque aucun malade n'est détecté.</p>{% endif %}
+
+<div class="grille trois">
+  {% for l in lignes %}
+  <article class="carte {{ 'retenu' if l['Modèle'] == final }}">
+    <div class="titre-carte"><h2>{{ l["Modèle"] }}</h2>{% if l["Modèle"] == final %}<span class="badge">Retenu</span>{% endif %}</div>
+    {% for nom, aide in [("Sensibilité", "malades détectés"), ("Spécificité", "non-malades bien classés"), ("Précision", "alertes justifiées"),
+                         ("Exactitude", "réponses justes"), ("F1-score", "équilibre précision / sensibilité"), ("AUC", "capacité à classer")] %}
+    <div class="mesure">
+      <span>{{ nom }} <small>{{ aide }}</small></span><b>{{ l[nom]|fr(2) }}</b>
+      <div class="piste"><div style="width: {{ l[nom] * 100 }}%"></div></div>
+    </div>
+    {% endfor %}
+    <p class="note">{{ l["FN"] }} malades non détectés sur {{ l["FN"] + l["VP"] }}, {{ l["FP"] }} fausses alertes</p>
+  </article>
+  {% endfor %}
+</div>
+
+<h2>Comparaison des modèles par maladie</h2>
+<img class="figure" src="{{ url_for('figure', nom='5_comparaison_par_maladie.png') }}" alt="Comparaison des trois modèles pour les quatre maladies (sensibilité, spécificité, exactitude, F1-score, AUC)">
+<h2>Matrices de confusion du modèle retenu</h2>
+<img class="figure" src="{{ url_for('figure', nom='7_matrices_confusion.png') }}" alt="Matrices de confusion pour les quatre maladies">
+<h2>Malades détectés vs ratés, par modèle</h2>
+<img class="figure" src="{{ url_for('figure', nom='7bis_malades_detectes_rates.png') }}" alt="Nombre de malades détectés et ratés par chacun des trois modèles, pour les quatre maladies">
+{% endblock %}

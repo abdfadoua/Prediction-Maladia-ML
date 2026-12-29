@@ -1,0 +1,86 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs,tabularx,enumitem,microtype}
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.5em}
+\newcommand{\qr}[2]{\par\textbf{#1}\\#2\par}
+\begin{document}
+\begin{center}{\LARGE\bfseries Préparation de l'oral}\\[0.3em]{\large Prédiction de maladies à partir de données patients}\end{center}
+
+\section*{Le projet en 30 secondes}
+« Mon application estime, à partir de 11 questions simples, la probabilité d'avoir une maladie cardiaque, un diabète, une BPCO ou un AVC. J'ai comparé trois modèles sur de vraies données de santé américaines. J'ai retenu la régression logistique : elle fait aussi bien que la forêt aléatoire et elle est explicable. Elle repère environ 82\,\% des malades. C'est un outil de repérage, pas de diagnostic. »
+
+\section*{Déroulé conseillé (10 minutes)}
+\begin{tabularx}{\textwidth}{llX}
+\toprule
+Durée & Partie & À montrer \\
+\midrule
+1 min & Problème et objectif & L'erreur la plus grave est le malade non détecté \\
+1 min 30 & Données & 40\,000 patients, 4 maladies, classes déséquilibrées (figure 1) \\
+1 min 30 & Attributs et nettoyage & 11 attributs sur 40, un exemple d'exclusion : le scanner du thorax \\
+2 min & Modèles et seuil & Trois familles, puis pourquoi le seuil de 0,5 échoue \\
+2 min & Résultats & Courbes ROC, matrices de confusion \\
+1 min 30 & Démonstration & Profil « Marc, 55 ans », puis « Modifier les réponses » et tabac sur « Oui, je fume » : la BPCO passe de 15,5 à 27,2\,\% \\
+30 s & Limites et conclusion & Malades jeunes mal détectés, validation clinique nécessaire \\
+\bottomrule
+\end{tabularx}
+
+\section*{Chiffres à retenir}
+\begin{tabularx}{\textwidth}{Xcccc}
+\toprule
+Régression logistique, jeu de test & Cœur & Diabète & BPCO & AVC \\
+\midrule
+Part de malades dans les données & 9,1\,\% & 13,6\,\% & 8,1\,\% & 4,3\,\% \\
+AUC & 0,834 & 0,808 & 0,837 & 0,804 \\
+Sensibilité (malades détectés) & 82\,\% & 82\,\% & 83\,\% & 82\,\% \\
+Spécificité & 69\,\% & 66\,\% & 70\,\% & 65\,\% \\
+Précision (alertes justifiées) & 21\,\% & 27\,\% & 20\,\% & 10\,\% \\
+Seuil d'alerte & 8,5\,\% & 11,7\,\% & 6,9\,\% & 3,7\,\% \\
+\bottomrule
+\end{tabularx}
+
+\section*{Questions probables du jury}
+
+\qr{Pourquoi ce jeu de données ?}{Il contient plusieurs maladies pour les mêmes patients, ce sont de vraies données, et les questions sont assez simples pour un formulaire. Les jeux classiques comme Pima ne couvrent qu'une maladie.}
+
+\qr{Pourquoi quatre modèles séparés et pas un seul modèle à quatre classes ?}{Parce qu'un patient peut avoir plusieurs maladies. Une classification à classes exclusives l'obligerait à n'en avoir qu'une.}
+
+\qr{Votre exactitude n'est que de 69\,\%. N'est-ce pas mauvais ?}{L'exactitude est trompeuse quand les malades sont rares. En répondant toujours « non malade », on aurait 96\,\% pour l'AVC sans détecter personne. J'ai préféré perdre en exactitude pour détecter 82\,\% des malades.}
+
+\qr{Pourquoi la précision est-elle si faible ?}{Les malades sont rares et je veux en manquer le moins possible. Il y a donc beaucoup de fausses alertes. C'est acceptable pour un repérage suivi d'un examen, pas pour un diagnostic.}
+
+\qr{Pourquoi ne pas avoir utilisé SMOTE ou \texttt{class\_weight} ?}{Ces méthodes gonflent les probabilités, alors que mon application les affiche. Baisser le seuil donne le même gain de détection sans fausser les probabilités (van den Goorbergh et al., 2022).}
+
+\qr{Comment avez-vous choisi le seuil ?}{C'est le plus élevé qui détecte au moins 80\,\% des malades en validation croisée, sur les données d'entraînement. Le test n'a servi qu'à la mesure finale.}
+
+\qr{Pourquoi la régression logistique et pas la forêt aléatoire ?}{L'écart d'AUC est de 0,001 en validation croisée. À performance égale, je prends le modèle le plus simple et le plus explicable.}
+
+\qr{Pourquoi le k-NN est-il moins bon ?}{Il donne la même importance à tous les attributs dans le calcul des distances. Or l'âge et la santé générale comptent bien plus que le sommeil, par exemple.}
+
+\qr{Que veut dire une AUC de 0,83 ?}{Si je prends au hasard un malade et un non-malade, le modèle donne la probabilité la plus élevée au malade dans 83\,\% des cas.}
+
+\qr{Que fait l'hyperparamètre \texttt{C} ?}{Il règle la régularisation. Un \texttt{C} petit, ici 0,01, limite la taille des coefficients et évite le surapprentissage.}
+
+\qr{Comment avez-vous évité la fuite de données ?}{Médianes calculées sur l'entraînement seul, standardisation refaite dans chaque pli, seuil choisi sans le test, et scanner du thorax exclu car il est souvent prescrit à cause de la maladie.}
+
+\qr{L'alcool protège-t-il du diabète ?}{Non. C'est une corrélation. Les personnes malades réduisent probablement leur consommation. Le modèle ne prouve aucune cause.}
+
+\qr{Quelle est la principale faiblesse ?}{Les malades jeunes : avant 50 ans, seul un malade cardiaque sur quatre est détecté, car l'âge pèse beaucoup. Un seuil par tranche d'âge serait une amélioration.}
+
+\qr{Comment fonctionne l'application Flask ?}{Le navigateur envoie les réponses à la route \texttt{/resultat}. Python les vérifie, les transforme en 12 nombres comme à l'entraînement, interroge les quatre modèles, puis Flask remplit la page HTML. Le JavaScript sert seulement à afficher les questions une par une.}
+
+\qr{Peut-on l'utiliser à l'hôpital ?}{Non. Les maladies sont déclarées par téléphone, la population est américaine, et aucune validation clinique n'a été faite.}
+
+\qr{Pourquoi 40\,000 patients et pas 445\,000 ?}{Pour que tout s'exécute sur un ordinateur portable. L'échantillon est tiré au hasard et garde les mêmes proportions de malades.}
+
+\section*{Avant de passer}
+\begin{itemize}
+\item Compléter la page de garde du rapport (nom, encadrant, établissement).
+\item Lancer l'application à l'avance et préparer une capture d'écran de secours.
+\item Savoir expliquer \texttt{etape3\_modelisation.py} : la boucle, la grille, le seuil.
+\end{itemize}
+\end{document}
